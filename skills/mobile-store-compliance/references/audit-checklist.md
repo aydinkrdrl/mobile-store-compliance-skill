@@ -46,8 +46,10 @@ Use `PASS`, `FAIL`, `WARN`, or `N/A` for each item when auditing a codebase.
 - [ ] **Network, Safe Area & Stability:** HTTPS only (no cleartext HTTP / `NSAllowsArbitraryLoads`); clean offline/retry screen (no infinite spinner); Android 15/16 edge-to-edge & iOS notch/iPad safe areas tested; PAD/ODR used if assets exceed base size limit
 - [ ] **Minimum Functionality & Polish:** No thin webview wrapper (Apple 4.2), no crashes, no placeholder text ("Lorem ipsum", "TODO"), no broken links
 
-## E. Console, Regional & Store Listing Manual Checks
-- [ ] **Tax & Regional:** W-8BEN / W-8BEN-E tax form submitted (non-US devs); China excluded if paid/IAP game lacks ISBN license
+## E. Console, Country-Specific & Store Listing Manual Checks
+- [ ] **Country Exclusions / Licenses:** China excluded unless MIIT ICP Filing (+ NPPA ISBN for games) held; Vietnam excluded for games unless licensed local publisher (Decree 147); Belgium/Netherlands loot boxes disabled or geo-excluded if paid randomized drops exist
+- [ ] **Age Assurance & Regional Laws:** US state age-verification APIs (Play Age Signals / Apple age-range) checked; UK Online Safety Act age assurance for UGC/18+; Australia M (15+) / R18+ loot box & simulated gambling ratings; Japan Kompu Gacha avoided; South Korea GRAC + exact odds; Turkey KVKK / Brazil LGPD / India DPDP & RBI e-mandate
+- [ ] **Tax & Payouts:** W-8BEN / W-8BEN-E tax form submitted (non-US devs) before enabling paid apps/IAPs; Russia/Belarus monetization suspension accounted for
 - [ ] **Android Vitals Targets:** User-perceived crash rate `< 1.09%`, ANR rate `< 0.47%`
 - [ ] Google Play: Personal account created after Nov 13, 2023 → **12 testers / 14 consecutive days Closed Testing** completed
 - [ ] Google Play: Data Safety form, IARC content rating, Target audience, Privacy Policy URL, Feature Graphic (`1024×500`, no alpha), Icon (`512×512`), 2–8 phone screenshots

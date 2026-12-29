@@ -1,0 +1,57 @@
+---
+name: mobile-store-compliance
+description: >-
+  Audits mobile apps and games (native Android/iOS, Unity, Flutter, React Native/Expo)
+  against up-to-date Google Play Store and Apple App Store publishing rules, technical
+  requirements, privacy/monetization policies, and game-specific guidelines. Use when
+  preparing a release, checking store readiness, diagnosing rejections, or building a
+  step-by-step Google Play or App Store launch checklist.
+---
+
+# Mobile Store Compliance Auditor (Google Play & Apple App Store — 2026)
+
+Use this skill to inspect a mobile app or game project before submission, flag policy or technical rejection risks, and guide the developer through a step-by-step launch.
+
+> **Verification note:** Store deadlines and policies change frequently. The reference files in `references/` capture verified rules as of **late 2026**. Before final submission of a regulated, monetized, or edge-case app, remind the developer to double-check live console notices in Play Console and App Store Connect.
+
+## When to Read Each Reference
+
+- **Google Play rules, API levels, billing, closed testing, assets, step-by-step:** read `references/google-play-2026.md`
+- **Apple App Store guidelines (5 pillars), Xcode/SDK, Privacy Manifest, DMA/US rules, age ratings, assets, step-by-step:** read `references/apple-app-store-2026.md`
+- **Cross-platform audit checklist (Android, iOS, Unity, Flutter, React Native, Monetization, Games):** read `references/audit-checklist.md`
+
+## Standard Audit Workflow
+
+1. **Detect project type & platforms**
+   - Inspect root files to identify stack: Native Android (`build.gradle*`, `AndroidManifest.xml`), Native iOS (`*.xcodeproj`, `Info.plist`, `PrivacyInfo.xcprivacy`), Unity (`ProjectSettings/ProjectVersion.txt`), Flutter (`pubspec.yaml`), React Native / Expo (`package.json`, `app.json` / `app.config.*`).
+   - Confirm whether the project is an **app** or a **game**, whether it has **user accounts**, **IAP/subscriptions/loot boxes**, **ads**, and whether it targets **children / mixed audience** or the **EU/US**.
+
+2. **Run the automated static pre-flight scanner (optional, recommended)**
+   ```bash
+   python3 scripts/audit_mobile_project.py <path-to-project>
+   ```
+   Use `--json` if you want structured output to merge into your report. Treat script hits as signals to verify in full context (especially merged manifests, Unity post-process scripts, and third-party SDKs).
+
+3. **Run manual code & config checks**
+   Cross-check the project against `references/audit-checklist.md`:
+   - **Build & Toolchain:** Android API 36 (mobile), AAB, 64-bit (`arm64-v8a`), 16 KB page size readiness (hard stop Feb 1, 2027); Xcode 26+ / iOS 26 SDK, `arm64`, `ENABLE_BITCODE = NO`.
+   - **Privacy & Legal:** Privacy Policy URL, Data Safety / Nutrition Labels matching actual SDKs, **in-app + web Account Deletion** (Google) and **in-app Account Deletion** (Apple 5.1.1(v)), `PrivacyInfo.xcprivacy` & Required Reason APIs, `ITSAppUsesNonExemptEncryption`, ATT (`NSUserTrackingUsageDescription`), specific `NS*UsageDescription` strings.
+   - **Permissions:** Flag `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` (use Android Photo Picker), `ACCESS_BACKGROUND_LOCATION`, `READ_SMS`/`READ_CALL_LOG`, `SCHEDULE_EXACT_ALARM`, missing `android:foregroundServiceType`, and `AD_ID` in child-directed apps.
+   - **Auth & Functionality:** Sign in with Apple (Guideline 4.8) if any third-party social login exists; no thin webview wrappers (Guideline 4.2); no placeholder content, broken links, or competing-platform mentions in iOS metadata/UI (Guideline 2.3.10).
+   - **Monetization & Games:** Play Billing Library v8+ recommended (v7 deadline Aug 31, 2026), `acknowledgePurchase()` within 3 days, Apple **Restore Purchases** button, subscription disclosures + ToS/Privacy links, **loot box / gacha exact odds disclosure prior to purchase**, IARC & Apple 5-tier age ratings (4+/9+/13+/16+/18+, Jan 12, 2027 descriptors), Kids Category parental gate & no third-party tracking, ad placement/closeability (15s general / 5s kids; no launch interstitials).
+
+4. **Produce a prioritized compliance report**
+   Group findings into:
+   - **BLOCKER (Will Reject):** Guaranteed automated or manual rejection items with exact file paths, rule citations, and fixes.
+   - **HIGH RISK (Policy / Review Friction):** Items likely to trigger questions, delays, or follow-up rejections (missing demo account, vague purpose strings, edge-to-edge ad close buttons, 12-tester/14-day closed testing gate).
+   - **PASS:** Key requirements explicitly verified as compliant.
+   - **MANUAL CHECK (Console / Legal):** Items that cannot be proven from code alone (D-U-N-S, EU DSA Trader Status, IARC/Age Rating answers, Data Safety/Privacy Labels, screenshots, store listing copy, demo credentials).
+
+5. **Provide concrete next steps**
+   Give the smallest actionable fix per BLOCKER/HIGH RISK item, plus the exact store-console steps from the relevant reference file when the user asks how to publish.
+
+## Guardrails
+
+- Never claim legal compliance as a substitute for qualified legal advice (especially for gambling/RMG, health/medical, financial services, children's privacy laws, or regional DMA/court rules).
+- Do not fabricate store deadlines, fee rates, or SDK requirements; cite the exact values from `references/` or verify live official docs when asked about a date past late 2026.
+- Do not inspect or print secrets/keystores/API keys found in the project while auditing.

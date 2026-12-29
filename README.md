@@ -10,15 +10,18 @@ Works with **Antigravity**, **Claude Code**, **Codex**, **Cursor**, and any agen
 
 ```text
 skills/mobile-store-compliance/
-├── SKILL.md                                   # Agent audit workflow & decision rubric
+├── SKILL.md                                   # Interactive country-scoped audit workflow & decision rubric
 ├── references/
 │   ├── google-play-2026.md                    # Verified Google Play rules, API 36, 16 KB, billing, 12/14 closed test, step-by-step
 │   ├── apple-app-store-2026.md                # Verified Apple guidelines (5 pillars), Xcode 26/iOS 26, Privacy Manifest, DMA/US, age ratings, step-by-step
 │   ├── games-and-global-edge-cases-2026.md    # Ads/UMP (TCF v2.2), app-ads.txt, Guest Play, AI/UGC, IP/4.3 spam, PAD/ODR, edge-to-edge, Vitals, tax/China
 │   ├── country-compliance-2026.md             # Country-by-country matrix (China, Vietnam, US states, EU, UK, Japan, Korea, Australia, BE/NL, India, Brazil, Turkey, GCC)
-│   └── audit-checklist.md                     # Pass/Fail/Warn checklist (Android, iOS, Unity, Flutter, RN/Expo, Games, Monetization)
+│   ├── rejection-appeals-playbook.md          # Fast fix/appeal table + copy-paste Review Notes & Account Deletion page templates
+│   └── audit-checklist.md                     # Pass/Fail/Warn checklist (Android, iOS, Unity, Flutter, RN/Expo, Games, Monetization, Countries)
 └── scripts/
-    └── audit_mobile_project.py                # Zero-dependency static scanner (exit code 1 on FAIL)
+    └── audit_mobile_project.py                # Zero-dependency static + PNG/JPEG asset scanner (--countries, --assets, --json)
+examples/
+└── store-compliance-ci.yml                    # Drop-in GitHub Actions CI workflow
 ```
 
 ---
@@ -54,13 +57,15 @@ Copy-Item -Recurse mobile-store-compliance-skill\skills\mobile-store-compliance 
 ### Option 2: Run the static pre-flight scanner directly (no agent needed)
 
 ```bash
-python3 skills/mobile-store-compliance/scripts/audit_mobile_project.py /path/to/your/app-or-game
+python3 skills/mobile-store-compliance/scripts/audit_mobile_project.py /path/to/your/app-or-game --countries TR,EU,US
 ```
 
-JSON output for CI/CD:
+Validate store icons, feature graphic, and screenshots (dimensions + alpha-channel check) and output JSON for CI/CD:
 ```bash
-python3 skills/mobile-store-compliance/scripts/audit_mobile_project.py /path/to/your/app-or-game --json
+python3 skills/mobile-store-compliance/scripts/audit_mobile_project.py /path/to/your/app-or-game --countries global --assets /path/to/store-assets --json
 ```
+
+Drop-in GitHub Actions workflow: see `examples/store-compliance-ci.yml`.
 
 ---
 

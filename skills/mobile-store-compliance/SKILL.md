@@ -20,19 +20,25 @@ Use this skill to inspect a mobile app or game project before submission, flag p
 - **Apple App Store guidelines (5 pillars), Xcode/SDK, Privacy Manifest, DMA/US rules, age ratings, assets, step-by-step:** read `references/apple-app-store-2026.md`
 - **Games, Ads/UMP consent, AI/UGC, IP/4.3 spam, large assets, edge-to-edge, Vitals & regional/tax edge cases:** read `references/games-and-global-edge-cases-2026.md`
 - **Country-specific laws & storefront exclusions (China ICP/ISBN, Vietnam Decree 147, US state age laws, Japan MSCA/Kompu Gacha, South Korea GRAC, Australia M/R18+, BE/NL loot boxes, UK OSA, EU DSA/DMA, India, Brazil, Turkey KVKK, GCC):** read `references/country-compliance-2026.md`
+- **Rejection appeal templates, Reviewer Notes & Account Deletion page template:** read `references/rejection-appeals-playbook.md`
 - **Cross-platform audit checklist (Android, iOS, Unity, Flutter, React Native, Monetization, Games):** read `references/audit-checklist.md`
 
 ## Standard Audit Workflow
 
-1. **Detect project type & platforms**
+1. **Scope intake & target countries (ask if unspecified)**
    - Inspect root files to identify stack: Native Android (`build.gradle*`, `AndroidManifest.xml`), Native iOS (`*.xcodeproj`, `Info.plist`, `PrivacyInfo.xcprivacy`), Unity (`ProjectSettings/ProjectVersion.txt`), Flutter (`pubspec.yaml`), React Native / Expo (`package.json`, `app.json` / `app.config.*`).
-   - Confirm whether the project is an **app** or a **game**, whether it has **user accounts**, **IAP/subscriptions/loot boxes**, **ads**, and whether it targets **children / mixed audience** or the **EU/US**.
+   - If the user has not stated their **target countries/regions** or **app profile**, ask concisely before finalizing the report:
+     1. **Target countries/regions** (e.g., Global, TR, EU/EEA, UK, US, JP, KR, AU, CN, VN, BR, IN, GCC).
+     2. **Profile:** App or Game? User accounts? Monetization (Ads / IAP / Subscriptions / Loot boxes)? UGC or AI features? Targets children / mixed audience?
+   - **Country-scoped severity rule:** Tailor findings to the user's chosen countries:
+     - If a user explicitly targets a restricted market (e.g., **CN** without ICP/ISBN, **VN** for a game without Decree 147 license, **BE/NL** with active paid loot boxes, **EU** with ads but no UMP/DSA), promote that gap to **BLOCKER** for that country.
+     - Do not spam irrelevant country warnings for regions the user explicitly excluded.
 
-2. **Run the automated static pre-flight scanner (optional, recommended)**
+2. **Run the automated static pre-flight scanner (recommended)**
    ```bash
-   python3 scripts/audit_mobile_project.py <path-to-project>
+   python3 scripts/audit_mobile_project.py <path-to-project> --countries <ISO_LIST_OR_GLOBAL> [--assets <path-to-store-assets>]
    ```
-   Use `--json` if you want structured output to merge into your report. Treat script hits as signals to verify in full context (especially merged manifests, Unity post-process scripts, and third-party SDKs).
+   Use `--json` for structured output. Pass `--assets` if the repo has icons/feature graphics/screenshots to verify dimensions and alpha-channel rules (`ITMS-90717`, Play Feature Graphic no-alpha). Treat script hits as signals to verify in full context (especially merged manifests, Unity post-process scripts, and third-party SDKs).
 
 3. **Run manual code & config checks**
    Cross-check the project against `references/audit-checklist.md`:

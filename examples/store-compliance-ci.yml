@@ -1,0 +1,26 @@
+name: Mobile Store Compliance Pre-Flight
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "Target countries (ISO comma-separated or 'global')"
+        default: "TR,EU,UK,US"
+
+jobs:
+  store-compliance-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout mobile-store-compliance skill
+        uses: actions/checkout@v4
+        with:
+          repository: aydinkrdrl/mobile-store-compliance-skill
+          path: .compliance-skill
+
+      - name: Run static store compliance scanner
+        run: |
+          python3 .compliance-skill/skills/mobile-store-compliance/scripts/audit_mobile_project.py . \
+            --countries "${{ github.event.inputs.countries || 'TR,EU,UK,US' }}"

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import struct
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -313,10 +314,110 @@ def scan_regional_and_policy_signals(
         findings.append(Finding("INFO", "cross", f"COUNTRY_{code}", COUNTRY_ADVISORIES[code]))
 
 
+def inspect_png(path: Path) -> tuple[int, int, bool] | None:
+    """Return (width, height, has_alpha) for a PNG file using stdlib only."""
+    try:
+        with path.open("rb") as fh:
+            header = fh.read(26)
+        if len(header) < 26 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+            return None
+        width, height = struct.unpack(">II", header[16:24])
+        color_type = header[25]
+        # PNG color types with alpha channel: 4 (grayscale+alpha), 6 (RGBA)
+        has_alpha = color_type in (4, 6)
+        return width, height, has_alpha
+    except OSError:
+        return None
+
+
+def inspect_jpeg(path: Path) -> tuple[int, int] | None:
+    """Return (width, height) for a JPEG file using stdlib only."""
+    try:
+        with path.open("rb") as fh:
+            if fh.read(2) != b"\xff\xd8":
+                return None
+            while True:
+                marker = fh.read(2)
+                if len(marker) < 2:
+                    return None
+                while marker[0] != 0xFF:
+                    marker = marker[1:] + fh.read(1)
+                    if len(marker) < 2:
+                        return None
+                code = marker[1]
+                if code in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    fh.read(3)  # length (2) + precision (1)
+                    h, w = struct.unpack(">HH", fh.read(4))
+                    return w, h
+                if code in (0xD8, 0xD9) or 0xD0 <= code <= 0xD7:
+                    continue
+                seg_len_bytes = fh.read(2)
+                if len(seg_len_bytes) < 2:
+                    return None
+                seg_len = struct.unpack(">H", seg_len_bytes)[0]
+                fh.seek(seg_len - 2, 1)
+    except OSError:
+        return None
+
+
+def scan_store_assets(assets_dir: Path, findings: list[Finding]) -> None:
+    if not assets_dir.exists():
+        findings.append(Finding("WARN", "cross", "ASSETS_DIR", f"Assets directory does not exist: {assets_dir}"))
+        return
+
+    checked = 0
+    for p in assets_dir.rglob("*"):
+        if not p.is_file():
+            continue
+        ext = p.suffix.lower()
+        if ext not in {".png", ".jpg", ".jpeg"}:
+            continue
+        checked += 1
+        rel = str(p.relative_to(assets_dir))
+        name_low = p.name.lower()
+        size_mb = p.stat().st_size / (1024 * 1024)
+
+        has_alpha = False
+        dims = None
+        if ext == ".png":
+            info = inspect_png(p)
+            if info:
+                w, h, has_alpha = info
+                dims = (w, h)
+        else:
+            dims = inspect_jpeg(p)
+
+        if not dims:
+            continue
+        w, h = dims
+
+        if "feature" in name_low and (w, h) == (1024, 500):
+            if has_alpha:
+                findings.append(Finding("FAIL", "android", "PLAY_FEATURE_ALPHA", f"Google Play Feature Graphic ({w}x{h}) has an alpha channel; must be 24-bit PNG or JPEG without transparency.", rel))
+            else:
+                findings.append(Finding("PASS", "android", "PLAY_FEATURE_GRAPHIC", f"Valid Google Play Feature Graphic ({w}x{h}, no alpha).", rel))
+        elif "icon" in name_low and (w, h) == (1024, 1024):
+            if has_alpha:
+                findings.append(Finding("FAIL", "ios", "IOS_ICON_ALPHA", f"Apple 1024x1024 App Icon has an alpha channel (triggers ITMS-90717). Flatten onto opaque background.", rel))
+            else:
+                findings.append(Finding("PASS", "ios", "IOS_ICON", f"Valid Apple App Icon ({w}x{h}, opaque).", rel))
+        elif "icon" in name_low and (w, h) == (512, 512):
+            if size_mb > 1.0:
+                findings.append(Finding("FAIL", "android", "PLAY_ICON_SIZE", f"Google Play 512x512 icon is {size_mb:.2f} MB (max 1 MB).", rel))
+            else:
+                findings.append(Finding("PASS", "android", "PLAY_ICON", f"Valid Google Play App Icon ({w}x{h}, {size_mb:.2f} MB).", rel))
+        elif has_alpha and any(k in name_low for k in ("screen", "shot", "iphone", "ipad", "phone", "tablet")):
+            findings.append(Finding("WARN", "cross", "SCREENSHOT_ALPHA", f"Screenshot ({w}x{h}) has an alpha channel; both Apple & Google require opaque screenshots (no transparency).", rel))
+
+    if checked == 0:
+        findings.append(Finding("INFO", "cross", "ASSETS_EMPTY", f"No PNG/JPEG images found in {assets_dir}."))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Static pre-flight compliance scanner for Google Play & Apple App Store (2026).")
     parser.add_argument("path", nargs="?", default=".", help="Path to mobile app or game project root.")
     parser.add_argument("--countries", default="", help="Comma-separated ISO codes (e.g. US,EU,TR,JP,CN,VN) or 'global' for country compliance advisories.")
+    parser.add_argument("--assets", default="", help="Optional path to store assets folder (icons, feature graphic, screenshots) to validate dimensions & alpha channel.")
     parser.add_argument("--json", action="store_true", help="Output findings as JSON.")
     args = parser.parse_args()
 
@@ -334,6 +435,8 @@ def main() -> int:
     cross_stacks = detect_cross_platform(root, findings)
     requested_countries = [c.strip().upper() for c in args.countries.split(",") if c.strip()]
     scan_regional_and_policy_signals(root, files, findings, requested_countries)
+    if args.assets:
+        scan_store_assets(Path(args.assets).resolve(), findings)
 
     if not (has_android or has_ios or has_unity or cross_stacks):
         findings.append(Finding("INFO", "cross", "STACK_DETECT", "No native Android, iOS, Unity, Flutter, or React Native project markers found. Use manual checklist in references/audit-checklist.md."))

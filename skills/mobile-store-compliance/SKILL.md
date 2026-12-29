@@ -40,7 +40,19 @@ Use this skill to inspect a mobile app or game project before submission, flag p
    - **Privacy & Legal:** Privacy Policy URL, Data Safety / Nutrition Labels matching actual SDKs, **in-app + web Account Deletion** (Google) and **in-app Account Deletion** (Apple 5.1.1(v)), `PrivacyInfo.xcprivacy` & Required Reason APIs, `ITSAppUsesNonExemptEncryption`, ATT (`NSUserTrackingUsageDescription`), specific `NS*UsageDescription` strings.
    - **Permissions:** Flag `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` (use Android Photo Picker), `ACCESS_BACKGROUND_LOCATION`, `READ_SMS`/`READ_CALL_LOG`, `SCHEDULE_EXACT_ALARM`, missing `android:foregroundServiceType`, and `AD_ID` in child-directed apps.
    - **Auth & Functionality:** Sign in with Apple (Guideline 4.8) if any third-party social login exists; no thin webview wrappers (Guideline 4.2); no placeholder content, broken links, or competing-platform mentions in iOS metadata/UI (Guideline 2.3.10).
-   - **Monetization & Games:** Play Billing Library v8+ recommended (v7 deadline Aug 31, 2026), `acknowledgePurchase()` within 3 days, Apple **Restore Purchases** button, subscription disclosures + ToS/Privacy links, **loot box / gacha exact odds disclosure prior to purchase**, IARC & Apple 5-tier age ratings (4+/9+/13+/16+/18+, Jan 12, 2027 descriptors), Kids Category parental gate & no third-party tracking, ad placement/closeability (15s general / 5s kids; no launch interstitials).
+   - **Monetization & Games:** Play Billing Library v8+ recommended (v7 deadline Aug 31, 2026), `acknowledgePurchase()` within 3 days, Apple **Restore Purchases** button, subscription disclosures + ToS/Privacy links, **loot box / gacha exact odds disclosure prior to purchase**, IARC & Apple 5-tier age ratings (4+/9+/13+/16+/18+, Jan 12, 2027 descriptors), Kids Category parental gate & no third-party tracking, ad placement/closeability (15s general / 5s kids; no launch interstitials), Guest Play (Apple 5.1.1(v)), Google UMP / TCF v2.2 + `app-ads.txt`, AI/UGC report+block, PAD/ODR large assets, edge-to-edge safe areas.
+   - **Country & Regional Distribution (`references/country-compliance-2026.md`):** Explicitly evaluate every target country/region before recommending global launch:
+     - **China (Mainland):** MIIT ICP Filing (ALL apps on iOS China) + NPPA ISBN license (games) + CAC AI / Security Assessment → recommend geo-exclude unless licensed local Chinese partner exists.
+     - **Vietnam:** Decree 147/2024/ND-CP ABEI/MIC game license + local publisher → recommend geo-exclude for games unless licensed local partner exists.
+     - **Belgium & Netherlands:** Paid randomized loot boxes treated as illegal gambling → geo-disable loot boxes or exclude BE/NL.
+     - **Australia:** Paid loot boxes force **M (15+)** minimum; simulated gambling forces **R18+**.
+     - **United States:** COPPA (<13), CCPA/CPRA, and state age-verification laws (TX SB 2420, UT, LA, CA, AL) → honor **Google Play Age Signals API** & Apple age-range signals.
+     - **EU / EEA:** GDPR, **EU DSA Trader Status**, EU DMA, and Google-certified CMP (UMP / TCF v2.2) + in-game "Privacy Options" button.
+     - **United Kingdom:** UK Online Safety Act (Ofcom) effective age assurance for 18+/UGC + UK GDPR + UMP.
+     - **Japan:** MSCA (late 2025 alt stores/billing), **Kompu Gacha ban**, Funds Settlement Act (>¥10M unused paid currency).
+     - **South Korea:** GRAC age ratings (GRAC-19 adult gate), statutory loot box odds disclosure, Telecom Business Act alt billing.
+     - **India / Brazil / Saudi Arabia & GCC:** India (DPDP Act, RBI recurring e-mandate, state RMG bans); Brazil (LGPD, ClassInd); Saudi/GCC (GAMR, cultural/gambling content rules).
+     - **Turkey & International Tax / Sanctions:** Turkey KVKK (Aydınlatma Metni & Açık Rıza); **W-8BEN / W-8BEN-E** tax treaty form for non-US devs (avoids 30% withholding); Russia/Belarus monetization & billing suspension.
 
 4. **Produce a prioritized compliance report**
    Group findings into:
@@ -48,6 +60,7 @@ Use this skill to inspect a mobile app or game project before submission, flag p
    - **HIGH RISK (Policy / Review Friction):** Items likely to trigger questions, delays, or follow-up rejections (missing demo account, vague purpose strings, edge-to-edge ad close buttons, 12-tester/14-day closed testing gate).
    - **PASS:** Key requirements explicitly verified as compliant.
    - **MANUAL CHECK (Console / Legal):** Items that cannot be proven from code alone (D-U-N-S, EU DSA Trader Status, IARC/Age Rating answers, Data Safety/Privacy Labels, screenshots, store listing copy, demo credentials).
+   - **COUNTRY DISTRIBUTION ADVISORY:** A compact table of countries that are **Safe to Launch**, **Require Local Action** (e.g., EU UMP/DSA, US Age Signals, AU M/R18+, KR GRAC, TR KVKK/W-8BEN), or **Recommend Exclude** (e.g., China without ICP/ISBN, Vietnam games without Decree 147 license, BE/NL if paid loot boxes are active).
 
 5. **Provide concrete next steps**
    Give the smallest actionable fix per BLOCKER/HIGH RISK item, plus the exact store-console steps from the relevant reference file when the user asks how to publish.

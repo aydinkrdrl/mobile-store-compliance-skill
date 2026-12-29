@@ -46,11 +46,23 @@ Use `PASS`, `FAIL`, `WARN`, or `N/A` for each item when auditing a codebase.
 - [ ] **Network, Safe Area & Stability:** HTTPS only (no cleartext HTTP / `NSAllowsArbitraryLoads`); clean offline/retry screen (no infinite spinner); Android 15/16 edge-to-edge & iOS notch/iPad safe areas tested; PAD/ODR used if assets exceed base size limit
 - [ ] **Minimum Functionality & Polish:** No thin webview wrapper (Apple 4.2), no crashes, no placeholder text ("Lorem ipsum", "TODO"), no broken links
 
-## E. Console, Country-Specific & Store Listing Manual Checks
-- [ ] **Country Exclusions / Licenses:** China excluded unless MIIT ICP Filing (+ NPPA ISBN for games) held; Vietnam excluded for games unless licensed local publisher (Decree 147); Belgium/Netherlands loot boxes disabled or geo-excluded if paid randomized drops exist
-- [ ] **Age Assurance & Regional Laws:** US state age-verification APIs (Play Age Signals / Apple age-range) checked; UK Online Safety Act age assurance for UGC/18+; Australia M (15+) / R18+ loot box & simulated gambling ratings; Japan Kompu Gacha avoided; South Korea GRAC + exact odds; Turkey KVKK / Brazil LGPD / India DPDP & RBI e-mandate
-- [ ] **Tax & Payouts:** W-8BEN / W-8BEN-E tax form submitted (non-US devs) before enabling paid apps/IAPs; Russia/Belarus monetization suspension accounted for
+## E. Console & Store Listing Manual Checks
 - [ ] **Android Vitals Targets:** User-perceived crash rate `< 1.09%`, ANR rate `< 0.47%`
-- [ ] Google Play: Personal account created after Nov 13, 2023 → **12 testers / 14 consecutive days Closed Testing** completed
-- [ ] Google Play: Data Safety form, IARC content rating, Target audience, Privacy Policy URL, Feature Graphic (`1024×500`, no alpha), Icon (`512×512`), 2–8 phone screenshots
-- [ ] Apple App Store: **EU DSA Trader Status**, **Small Business Program** (if ≤ $1M/yr), **Age Rating Questionnaire** (4+/9+/13+/16+/18+; Jan 12, 2027 descriptors), Nutrition Labels, Support URL, Privacy Policy URL, iPhone 6.3" & iPad 13" (if supported) screenshots
+- [ ] **Google Play:** Personal account created after Nov 13, 2023 → **12 testers / 14 consecutive days Closed Testing** completed
+- [ ] **Google Play:** Data Safety form, IARC content rating, Target audience, Privacy Policy URL, Feature Graphic (`1024×500`, no alpha), Icon (`512×512`), 2–8 phone screenshots
+- [ ] **Apple App Store:** **Small Business Program** (if ≤ $1M/yr), **Age Rating Questionnaire** (4+/9+/13+/16+/18+; Jan 12, 2027 descriptors), Nutrition Labels, Support URL, Privacy Policy URL, iPhone 6.3" & iPad 13" (if supported) screenshots
+
+## F. Country & Regional Compliance Checklist (`references/country-compliance-2026.md`)
+- [ ] **China (Mainland):** Excluded from App Store China UNLESS holding a valid **MIIT ICP Filing Number** (all apps), **NPPA ISBN License** (games), Security Assessment (chat/UGC/encryption), and CAC AI filing (if using generative AI)
+- [ ] **Vietnam:** Excluded for games UNLESS partnered with a licensed local Vietnamese publisher holding an **ABEI / MIC game license** (Decree 147/2024/ND-CP)
+- [ ] **Belgium & Netherlands:** Paid randomized loot boxes disabled via geo-flag OR countries excluded
+- [ ] **Australia:** Paid loot boxes rated minimum **M (15+)**; simulated gambling rated **R18+** via IARC/Apple questionnaire
+- [ ] **United States:** COPPA (<13) compliance; CCPA/CPRA privacy/opt-out notice; **Google Play Age Signals API** & Apple age-range signals honored for state laws (TX SB 2420, UT, LA, CA, AL)
+- [ ] **European Union (EEA):** **EU DSA Trader Status** declared & verified; GDPR privacy notice; **Google UMP (TCF v2.2)** + in-game "Privacy Options" button if serving ads; EU DMA terms checked if using alternative billing
+- [ ] **United Kingdom:** **UK Online Safety Act** effective age assurance (no weak birthdate-only gate for 18+/UGC) + UK GDPR + UMP
+- [ ] **Japan:** **No Kompu Gacha** ("complete set" gacha) mechanics; MSCA alternative billing/store rules reviewed if applicable; Funds Settlement Act monitored if unused paid virtual currency approaches ¥10M
+- [ ] **South Korea:** **GRAC** maturity rating properly mapped (GRAC-19 adult gate if applicable); statutory exact **loot box drop rates** disclosed in-game & store
+- [ ] **India:** **DPDP Act** privacy notice; native Play/Apple billing used for INR subscriptions (RBI recurring e-mandate); state-level RMG/fantasy bans respected
+- [ ] **Brazil:** **LGPD** privacy compliance & **ClassInd** age rating mapped
+- [ ] **Saudi Arabia / GCC:** **GAMR** age rating & cultural/gambling/explicit content norms reviewed (or geo-excluded)
+- [ ] **Turkey & International Tax / Sanctions:** **KVKK** Aydınlatma Metni & Açık Rıza provided if targeting TR; **W-8BEN / W-8BEN-E** submitted (non-US devs) to avoid 30% US tax withholding; Russia/Belarus monetization & billing suspension accounted for

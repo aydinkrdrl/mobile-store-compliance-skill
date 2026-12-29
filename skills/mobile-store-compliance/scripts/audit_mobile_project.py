@@ -38,7 +38,42 @@ RESTRICTED_PERMISSIONS = {
     "com.google.android.gms.permission.AD_ID": "If targeting Children-only (Families Policy), strip AD_ID with tools:node=\"remove\".",
 }
 
-TEXT_EXTS = {".gradle", ".kts", ".xml", ".plist", ".pbxproj", ".entitlements", ".json", ".yaml", ".yml", ".swift", ".m", ".mm", ".kt", ".java", ".cs"}
+COUNTRY_ADVISORIES = {
+    "CN": "China (Mainland): Requires MIIT ICP Filing (ALL apps on iOS China) + NPPA ISBN license (games) + CAC AI / Security Assessment. Exclude CN unless working with a licensed local Chinese partner.",
+    "VN": "Vietnam: Decree 147/2024/ND-CP requires ABEI/MIC game license via a local Vietnamese publisher for ALL games. Exclude VN for games unless licensed.",
+    "BE": "Belgium: Paid randomized loot boxes are treated as illegal gambling. Disable via geo-flag or exclude BE.",
+    "NL": "Netherlands: Strict gambling enforcement on paid randomized loot boxes. Disable via geo-flag or exclude NL.",
+    "AU": "Australia: Paid loot boxes require minimum M (15+) rating; simulated gambling forces R18+.",
+    "US": "United States: COPPA (<13), CCPA/CPRA opt-out, and state age-verification laws (TX SB 2420, UT, LA, CA, AL) -> honor Play Age Signals API & Apple age-range signals.",
+    "EU": "EU/EEA: EU DSA Trader Status mandatory, GDPR, EU DMA, and Google UMP (TCF v2.2) + in-game Privacy Options button if serving ads.",
+    "UK": "United Kingdom: UK Online Safety Act (Ofcom) requires effective age assurance for 18+/UGC (no weak birthdate-only gate) + UK GDPR + UMP.",
+    "JP": "Japan: Kompu Gacha ('complete set' gacha) is illegal; MSCA (late 2025) allows alt stores/billing; Funds Settlement Act applies if unused paid currency > JPY 10M.",
+    "KR": "South Korea: GRAC age rating mapping (GRAC-19 adult gate) + statutory exact loot box drop-rate disclosure + Telecom Business Act alt billing.",
+    "IN": "India: DPDP Act privacy compliance, RBI recurring e-mandate (use native Play/Apple billing), and state-level RMG bans.",
+    "BR": "Brazil: LGPD data protection compliance and ClassInd age rating.",
+    "SA": "Saudi Arabia / GCC: GAMR age rating and strict cultural/gambling/explicit content compliance.",
+    "TR": "Turkey: KVKK (Aydinlatma Metni & Acik Riza) if targeting TR; file W-8BEN / W-8BEN-E (non-US devs) before monetizing to avoid 30% US withholding.",
+    "RU": "Russia / Belarus: Paid apps, IAPs, and payouts are suspended on Google Play and Apple App Store.",
+}
+
+LOCALE_TO_COUNTRY = {
+    "zh": "CN",
+    "zh-cn": "CN",
+    "zh-hans": "CN",
+    "vi": "VN",
+    "ja": "JP",
+    "ko": "KR",
+    "tr": "TR",
+    "pt-br": "BR",
+    "ar": "SA",
+    "ru": "RU",
+    "nl": "NL",
+    "fr-be": "BE",
+    "nl-be": "BE",
+    "hi": "IN",
+}
+
+TEXT_EXTS = {".gradle", ".kts", ".xml", ".plist", ".pbxproj", ".entitlements", ".json", ".yaml", ".yml", ".swift", ".m", ".mm", ".kt", ".java", ".cs", ".ts", ".tsx", ".js", ".dart"}
 
 
 @dataclass
@@ -211,9 +246,77 @@ def detect_cross_platform(root: Path, findings: list[Finding]) -> list[str]:
     return stacks
 
 
+def scan_regional_and_policy_signals(
+    root: Path,
+    files: list[Path],
+    findings: list[Finding],
+    requested_countries: list[str],
+) -> None:
+    has_ad_sdk = False
+    has_ump_cmp = False
+    has_ai_api = False
+    has_lootbox = False
+    detected_countries: set[str] = set()
+
+    ad_re = re.compile(r"(googlemobileads|com\.google\.android\.gms:play-services-ads|applovin|ironsource|levelplay|unityads)", re.IGNORECASE)
+    ump_re = re.compile(r"(usermessagingplatform|com\.google\.android\.ump|consentinformation|tcstring)", re.IGNORECASE)
+    ai_re = re.compile(r"(api\.openai\.com|generativelanguage\.googleapis\.com|api\.anthropic\.com)", re.IGNORECASE)
+    loot_re = re.compile(r"\b(lootbox|loot_box|gacha|mystery_box)\b", re.IGNORECASE)
+
+    for f in files:
+        # Detect localized resource folders (Android values-XX, iOS XX.lproj)
+        for part in f.parts:
+            low = part.lower()
+            if low.startswith("values-"):
+                code = low[len("values-"):].replace("-r", "-")
+                if code in LOCALE_TO_COUNTRY:
+                    detected_countries.add(LOCALE_TO_COUNTRY[code])
+            elif low.endswith(".lproj"):
+                code = low[:-len(".lproj")]
+                if code in LOCALE_TO_COUNTRY:
+                    detected_countries.add(LOCALE_TO_COUNTRY[code])
+
+        if f.suffix.lower() not in TEXT_EXTS:
+            continue
+        if f.stat().st_size > 1_000_000:
+            continue
+        txt = safe_read(f)
+        if not has_ad_sdk and ad_re.search(txt):
+            has_ad_sdk = True
+        if not has_ump_cmp and ump_re.search(txt):
+            has_ump_cmp = True
+        if not has_ai_api and ai_re.search(txt):
+            has_ai_api = True
+        if not has_lootbox and loot_re.search(txt):
+            has_lootbox = True
+
+    if has_ad_sdk and not has_ump_cmp:
+        findings.append(Finding("WARN", "cross", "EEA_UMP_CMP", "Ad SDK detected without Google UMP / CMP reference. Required for EEA/UK/CH (IAB TCF v2.2) + in-game Privacy Options button + app-ads.txt."))
+    elif has_ad_sdk and has_ump_cmp:
+        findings.append(Finding("PASS", "cross", "EEA_UMP_CMP", "Ad SDK and UMP/CMP consent reference detected. Verify in-game Privacy Options button & app-ads.txt."))
+
+    if has_ai_api:
+        findings.append(Finding("WARN", "cross", "AI_CONTENT_POLICY", "Third-party AI API endpoint detected. Verify Apple 5.1.1(i) explicit user consent, Google Play in-app AI reporting/moderation, and China CAC filing (or exclude CN)."))
+
+    if has_lootbox:
+        findings.append(Finding("WARN", "cross", "LOOTBOX_GLOBAL", "Loot box / gacha keyword detected. Verify exact pre-purchase odds (Global & KR law), Australia M (15+), Japan Kompu Gacha ban, and BE/NL geo-disable or exclusion."))
+
+    if requested_countries:
+        if "ALL" in requested_countries or "GLOBAL" in requested_countries:
+            targets = list(COUNTRY_ADVISORIES.keys())
+        else:
+            targets = [c for c in requested_countries if c in COUNTRY_ADVISORIES]
+    else:
+        targets = sorted(detected_countries)
+
+    for code in targets:
+        findings.append(Finding("INFO", "cross", f"COUNTRY_{code}", COUNTRY_ADVISORIES[code]))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Static pre-flight compliance scanner for Google Play & Apple App Store (2026).")
     parser.add_argument("path", nargs="?", default=".", help="Path to mobile app or game project root.")
+    parser.add_argument("--countries", default="", help="Comma-separated ISO codes (e.g. US,EU,TR,JP,CN,VN) or 'global' for country compliance advisories.")
     parser.add_argument("--json", action="store_true", help="Output findings as JSON.")
     args = parser.parse_args()
 
@@ -229,6 +332,8 @@ def main() -> int:
     has_ios = scan_ios(root, files, findings)
     has_unity = scan_unity(root, findings)
     cross_stacks = detect_cross_platform(root, findings)
+    requested_countries = [c.strip().upper() for c in args.countries.split(",") if c.strip()]
+    scan_regional_and_policy_signals(root, files, findings, requested_countries)
 
     if not (has_android or has_ios or has_unity or cross_stacks):
         findings.append(Finding("INFO", "cross", "STACK_DETECT", "No native Android, iOS, Unity, Flutter, or React Native project markers found. Use manual checklist in references/audit-checklist.md."))

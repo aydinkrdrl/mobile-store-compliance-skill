@@ -116,6 +116,9 @@ def scan_android(root: Path, files: list[Path], findings: list[Finding]) -> bool
         if "<service" in txt and "foregroundService" in txt.lower() and "foregroundServiceType" not in txt:
             findings.append(Finding("WARN", "android", "FGS_TYPE", "Foreground service mention without android:foregroundServiceType attribute.", rel))
 
+        if 'usesCleartextTraffic="true"' in txt:
+            findings.append(Finding("WARN", "android", "CLEARTEXT_HTTP", 'android:usesCleartextTraffic="true" allows insecure HTTP; prefer HTTPS/TLS.', rel))
+
     return True
 
 
@@ -143,6 +146,9 @@ def scan_ios(root: Path, files: list[Path], findings: list[Finding]) -> bool:
             key, val = m.group(1), m.group(2).strip()
             if len(val) < 15 or re.fullmatch(r"(app needs .*|needed for app|camera|photos|tracking)", val, re.IGNORECASE):
                 findings.append(Finding("WARN", "ios", "PURPOSE_STRING", f"{key} looks too generic or short: \"{val}\".", rel))
+
+        if re.search(r"<key>NSAllowsArbitraryLoads</key>\s*<true/>", txt):
+            findings.append(Finding("WARN", "ios", "ATS_ARBITRARY_LOADS", "NSAllowsArbitraryLoads is true in Info.plist; Apple prefers HTTPS/ATS without global exemptions.", rel))
 
     for pbx in pbxprojs:
         rel = str(pbx.relative_to(root))
@@ -174,9 +180,35 @@ def scan_unity(root: Path, findings: list[Finding]) -> bool:
             findings.append(Finding("FAIL", "android", "UNITY_TARGET_API", f"Unity AndroidTargetSdkVersion is {api}; update to 36 (or 0 = highest installed >= 36).", rel))
         else:
             findings.append(Finding("PASS", "android", "UNITY_TARGET_API", f"Unity AndroidTargetSdkVersion is {api}.", rel))
+    m_backend = re.search(r"scriptingBackend:\s*\n\s*Android:\s*(\d+)", txt)
+    if m_backend and m_backend.group(1) == "0":
+        findings.append(Finding("FAIL", "android", "UNITY_IL2CPP", "Unity Android Scripting Backend appears to be Mono (0); switch to IL2CPP (1) for mandatory 64-bit ARM64 builds.", rel))
+    m_arch = re.search(r"AndroidTargetArchitectures:\s*(\d+)", txt)
+    if m_arch:
+        arch_mask = int(m_arch.group(1))
+        if (arch_mask & 2) == 0:
+            findings.append(Finding("FAIL", "android", "UNITY_ARM64", f"Unity AndroidTargetArchitectures bitmask ({arch_mask}) does not include ARM64.", rel))
+        else:
+            findings.append(Finding("PASS", "android", "UNITY_ARM64", "Unity AndroidTargetArchitectures includes ARM64.", rel))
     if "iOS" in txt and "cameraUsageDescription: ''" in txt:
         findings.append(Finding("INFO", "ios", "UNITY_IOS_DESC", "Verify iOS Usage Descriptions in Unity Player Settings if camera/mic/location are used.", rel))
     return True
+
+
+def detect_cross_platform(root: Path, findings: list[Finding]) -> list[str]:
+    stacks = []
+    if (root / "pubspec.yaml").exists():
+        stacks.append("flutter")
+    pkg = root / "package.json"
+    if pkg.exists():
+        txt = safe_read(pkg)
+        if '"expo"' in txt:
+            stacks.append("expo")
+        if '"react-native"' in txt:
+            stacks.append("react-native")
+    if stacks:
+        findings.append(Finding("INFO", "cross", "FRAMEWORK_DETECT", f"Detected cross-platform stack: {', '.join(stacks)}. Verify generated native manifests/plists after prebuild."))
+    return stacks
 
 
 def main() -> int:
@@ -196,9 +228,10 @@ def main() -> int:
     has_android = scan_android(root, files, findings)
     has_ios = scan_ios(root, files, findings)
     has_unity = scan_unity(root, findings)
+    cross_stacks = detect_cross_platform(root, findings)
 
-    if not (has_android or has_ios or has_unity):
-        findings.append(Finding("INFO", "cross", "STACK_DETECT", "No native Android, iOS, or Unity project markers found. Use manual checklist in references/audit-checklist.md."))
+    if not (has_android or has_ios or has_unity or cross_stacks):
+        findings.append(Finding("INFO", "cross", "STACK_DETECT", "No native Android, iOS, Unity, Flutter, or React Native project markers found. Use manual checklist in references/audit-checklist.md."))
 
     if args.json:
         print(json.dumps({"root": str(root), "findings": [asdict(f) for f in findings]}, indent=2))

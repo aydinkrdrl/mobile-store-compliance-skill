@@ -18,6 +18,7 @@ Use this skill to inspect a mobile app or game project before submission, flag p
 
 - **Google Play rules, API levels, billing, closed testing, assets, step-by-step:** read `references/google-play-2026.md`
 - **Apple App Store guidelines (5 pillars), Xcode/SDK, Privacy Manifest, DMA/US rules, age ratings, assets, step-by-step:** read `references/apple-app-store-2026.md`
+- **Games, Ads/UMP consent, AI/UGC, IP/4.3 spam, large assets, edge-to-edge, Vitals & regional/tax edge cases:** read `references/games-and-global-edge-cases-2026.md`
 - **Cross-platform audit checklist (Android, iOS, Unity, Flutter, React Native, Monetization, Games):** read `references/audit-checklist.md`
 
 ## Standard Audit Workflow

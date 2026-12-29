@@ -10,13 +10,14 @@ Works with **Antigravity**, **Claude Code**, **Codex**, **Cursor**, and any agen
 
 ```text
 skills/mobile-store-compliance/
-├── SKILL.md                           # Agent audit workflow & decision rubric
+├── SKILL.md                                   # Agent audit workflow & decision rubric
 ├── references/
-│   ├── google-play-2026.md            # Verified Google Play rules, API 36, 16 KB, billing, 12/14 closed test, step-by-step
-│   ├── apple-app-store-2026.md        # Verified Apple guidelines (5 pillars), Xcode 26/iOS 26, Privacy Manifest, DMA/US, age ratings, step-by-step
-│   └── audit-checklist.md             # Pass/Fail/Warn checklist (Android, iOS, Unity, Flutter, RN/Expo, Games, Monetization)
+│   ├── google-play-2026.md                    # Verified Google Play rules, API 36, 16 KB, billing, 12/14 closed test, step-by-step
+│   ├── apple-app-store-2026.md                # Verified Apple guidelines (5 pillars), Xcode 26/iOS 26, Privacy Manifest, DMA/US, age ratings, step-by-step
+│   ├── games-and-global-edge-cases-2026.md    # Ads/UMP (TCF v2.2), app-ads.txt, Guest Play, AI/UGC, IP/4.3 spam, PAD/ODR, edge-to-edge, Vitals, tax/China
+│   └── audit-checklist.md                     # Pass/Fail/Warn checklist (Android, iOS, Unity, Flutter, RN/Expo, Games, Monetization)
 └── scripts/
-    └── audit_mobile_project.py        # Zero-dependency static scanner (exit code 1 on FAIL)
+    └── audit_mobile_project.py                # Zero-dependency static scanner (exit code 1 on FAIL)
 ```
 
 ---

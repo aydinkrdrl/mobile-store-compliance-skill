@@ -39,9 +39,16 @@ Use `PASS`, `FAIL`, `WARN`, or `N/A` for each item when auditing a codebase.
 - [ ] **Purchases & Subscriptions:** `acknowledgePurchase()` within 3 days (Google); **Restore Purchases** button + clear renewal/cancel terms + EULA/Privacy links (Apple)
 - [ ] **Loot Boxes / Gacha:** Exact drop rates/probabilities disclosed **prior to purchase** directly in the purchase UI
 - [ ] **Ads:** No unexpected launch/mid-action interstitials; close button visible within **15s** (**5s** kids) and clear of edge-to-edge system bars; Kids Category uses **no** third-party analytics/behavioral ads + includes **Parental Gate**
+- [ ] **EEA/UK Ad Consent (UMP / TCF v2.2):** Google-certified CMP integrated + in-game "Privacy Options" button + valid `app-ads.txt` on developer domain
+- [ ] **Guest Play (Apple 5.1.1(v)):** Login is NOT forced if core gameplay/features work without an account
+- [ ] **AI Content & UGC:** In-app report/flag + user block + moderation for chat/usernames/AI outputs; explicit consent before sending user data to third-party AI APIs
+- [ ] **IP / Reskin / Spam (Apple 4.3 & 5.2):** Commercial licenses for fonts/audio/assets; no trademarked names/logos; not a thin asset-store reskin
+- [ ] **Network, Safe Area & Stability:** HTTPS only (no cleartext HTTP / `NSAllowsArbitraryLoads`); clean offline/retry screen (no infinite spinner); Android 15/16 edge-to-edge & iOS notch/iPad safe areas tested; PAD/ODR used if assets exceed base size limit
 - [ ] **Minimum Functionality & Polish:** No thin webview wrapper (Apple 4.2), no crashes, no placeholder text ("Lorem ipsum", "TODO"), no broken links
 
-## E. Console & Store Listing Manual Checks
+## E. Console, Regional & Store Listing Manual Checks
+- [ ] **Tax & Regional:** W-8BEN / W-8BEN-E tax form submitted (non-US devs); China excluded if paid/IAP game lacks ISBN license
+- [ ] **Android Vitals Targets:** User-perceived crash rate `< 1.09%`, ANR rate `< 0.47%`
 - [ ] Google Play: Personal account created after Nov 13, 2023 → **12 testers / 14 consecutive days Closed Testing** completed
 - [ ] Google Play: Data Safety form, IARC content rating, Target audience, Privacy Policy URL, Feature Graphic (`1024×500`, no alpha), Icon (`512×512`), 2–8 phone screenshots
 - [ ] Apple App Store: **EU DSA Trader Status**, **Small Business Program** (if ≤ $1M/yr), **Age Rating Questionnaire** (4+/9+/13+/16+/18+; Jan 12, 2027 descriptors), Nutrition Labels, Support URL, Privacy Policy URL, iPhone 6.3" & iPad 13" (if supported) screenshots
